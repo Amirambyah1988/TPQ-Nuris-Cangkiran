@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAsatidz() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'nurulislam.cangkiran@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'asatidz')
+      );
+    }
+
+    function isSantriOwnerByEmail(emailField) {
+      return isSignedIn() &&
+             request.auth.token.email is string &&
+             emailField is string &&
+             emailField == request.auth.token.email;
+    }
+
+    // Validation Blueprints
+    function isValidTpqProfile(data) {
+      return data.keys().hasAll(['namaTpq', 'alamat', 'tahunBerdiri', 'badanHukum', 'updatedAt']) &&
+             data.keys().hasOnly(['namaTpq', 'alamat', 'tahunBerdiri', 'badanHukum', 'logoUrl', 'nominalSyahriahDefault', 'updatedAt', 'updatedBy']) &&
+             data.namaTpq is string && data.namaTpq.size() >= 1 && data.namaTpq.size() <= 150 &&
+             data.alamat is string && data.alamat.size() <= 300 &&
+             data.tahunBerdiri is string && data.tahunBerdiri.size() <= 20 &&
+             data.badanHukum is string && data.badanHukum.size() <= 200 &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 350000)) &&
+             (!('nominalSyahriahDefault' in data) || (data.nominalSyahriahDefault is number && data.nominalSyahriahDefault >= 0)) &&
+             (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128));
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt']) &&
+             data.keys().hasOnly(['uid', 'email', 'name', 'role', 'santriId', 'nik', 'createdAt']) &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.role in ['asatidz', 'santri'] &&
+             (!('santriId' in data) || (data.santriId is string && data.santriId.size() <= 128)) &&
+             (!('nik' in data) || (data.nik is string && data.nik.size() <= 40));
+    }
+
+    function isValidAsatidz(data) {
+      return data.keys().hasAll(['nama', 'nik', 'tempatLahir', 'tanggalLahir', 'pendidikan', 'mengajar', 'alamat', 'tanggalMulaiTugas', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['nama', 'nik', 'tempatLahir', 'tanggalLahir', 'pendidikan', 'mengajar', 'alamat', 'tanggalMulaiTugas', 'fotoUrl', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120 &&
+             data.nik is string && data.nik.size() >= 1 && data.nik.size() <= 40 &&
+             data.tempatLahir is string && data.tempatLahir.size() <= 100 &&
+             data.tanggalLahir is string && data.tanggalLahir.size() <= 20 &&
+             data.pendidikan is string && data.pendidikan.size() <= 100 &&
+             data.mengajar in ['Iqra', "Al-Qur'an"] &&
+             data.alamat is string && data.alamat.size() <= 300 &&
+             data.tanggalMulaiTugas is string && data.tanggalMulaiTugas.size() <= 20 &&
+             (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 350000)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidSantri(data) {
+      return data.keys().hasAll(['nama', 'nik', 'tempatLahir', 'tanggalLahir', 'alamat', 'terdaftarTanggal', 'loginEmail', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['nama', 'nik', 'tempatLahir', 'tanggalLahir', 'alamat', 'terdaftarTanggal', 'fotoUrl', 'loginEmail', 'authUid', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120 &&
+             data.nik is string && data.nik.size() >= 1 && data.nik.size() <= 40 &&
+             data.tempatLahir is string && data.tempatLahir.size() <= 100 &&
+             data.tanggalLahir is string && data.tanggalLahir.size() <= 20 &&
+             data.alamat is string && data.alamat.size() <= 300 &&
+             data.terdaftarTanggal is string && data.terdaftarTanggal.size() <= 20 &&
+             data.loginEmail is string && data.loginEmail.size() >= 3 && data.loginEmail.size() <= 180 &&
+             (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 350000)) &&
+             (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidSantriStatus(data) {
+      return data.keys().hasAll(['santriId', 'nama', 'paidMonths', 'updatedAt']) &&
+             data.keys().hasOnly(['santriId', 'nama', 'paidMonths', 'updatedAt']) &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120 &&
+             data.paidMonths is list && data.paidMonths.size() <= 120 &&
+             (data.paidMonths.size() == 0 || data.paidMonths[0] is string);
+    }
+
+    function isValidAbsensiSantri(data) {
+      return data.keys().hasAll(['tanggal', 'santriId', 'santriNama', 'santriLoginEmail', 'status', 'updatedAt']) &&
+             data.keys().hasOnly(['tanggal', 'santriId', 'santriNama', 'santriLoginEmail', 'status', 'catatan', 'recordedBy', 'updatedAt']) &&
+             data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20 &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriNama is string && data.santriNama.size() >= 1 && data.santriNama.size() <= 120 &&
+             data.santriLoginEmail is string && data.santriLoginEmail.size() <= 180 &&
+             data.status in ['Hadir', 'Izin', 'Sakit', 'Alpha'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 250)) &&
+             (!('recordedBy' in data) || (data.recordedBy is string && data.recordedBy.size() <= 128));
+    }
+
+    function isValidAbsensiAsatidz(data) {
+      return data.keys().hasAll(['tanggal', 'asatidzId', 'asatidzNama', 'status', 'updatedAt']) &&
+             data.keys().hasOnly(['tanggal', 'asatidzId', 'asatidzNama', 'status', 'catatan', 'recordedBy', 'updatedAt']) &&
+             data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20 &&
+             data.asatidzId is string && data.asatidzId.size() >= 1 && data.asatidzId.size() <= 128 &&
+             data.asatidzNama is string && data.asatidzNama.size() >= 1 && data.asatidzNama.size() <= 120 &&
+             data.status in ['Hadir', 'Izin', 'Sakit', 'Alpha'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 250)) &&
+             (!('recordedBy' in data) || (data.recordedBy is string && data.recordedBy.size() <= 128));
+    }
+
+    function isValidProgressLog(data) {
+      return data.keys().hasAll(['santriId', 'santriNama', 'santriLoginEmail', 'tanggal', 'jenis', 'jilidAtauSurat', 'halaman', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['santriId', 'santriNama', 'santriLoginEmail', 'tanggal', 'jenis', 'jilidAtauSurat', 'halaman', 'status', 'catatan', 'recordedBy', 'createdAt', 'updatedAt']) &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriNama is string && data.santriNama.size() >= 1 && data.santriNama.size() <= 120 &&
+             data.santriLoginEmail is string && data.santriLoginEmail.size() <= 180 &&
+             data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20 &&
+             data.jenis in ['Iqra', "Al-Qur'an"] &&
+             data.jilidAtauSurat is string && data.jilidAtauSurat.size() >= 1 && data.jilidAtauSurat.size() <= 120 &&
+             data.halaman is string && data.halaman.size() >= 1 && data.halaman.size() <= 60 &&
+             data.status in ['Lancar', 'Belum Lancar', 'Mengulang'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 400)) &&
+             (!('recordedBy' in data) || (data.recordedBy is string && data.recordedBy.size() <= 128));
+    }
+
+    function isValidHafalanItem(data) {
+      return data.keys().hasAll(['kategori', 'judul', 'createdAt']) &&
+             data.keys().hasOnly(['kategori', 'judul', 'deskripsi', 'createdBy', 'createdAt']) &&
+             data.kategori in ['Doa', 'Hadist', 'Bacaan Shalat', 'Lainnya'] &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160 &&
+             (!('deskripsi' in data) || (data.deskripsi is string && data.deskripsi.size() <= 350)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidSantriHafalan(data) {
+      return data.keys().hasAll(['santriId', 'santriNama', 'santriLoginEmail', 'itemId', 'kategori', 'judul', 'status', 'updatedAt']) &&
+             data.keys().hasOnly(['santriId', 'santriNama', 'santriLoginEmail', 'itemId', 'kategori', 'judul', 'status', 'catatan', 'updatedBy', 'updatedAt']) &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriNama is string && data.santriNama.size() >= 1 && data.santriNama.size() <= 120 &&
+             data.santriLoginEmail is string && data.santriLoginEmail.size() <= 180 &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+             data.kategori in ['Surat', 'Doa', 'Hadist', 'Bacaan Shalat', 'Lainnya'] &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160 &&
+             data.status in ['Lancar', 'Belum'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 300)) &&
+             (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128));
+    }
+
+    function isValidBankAccount(data) {
+      return data.keys().hasAll(['namaBank', 'nomorRekening', 'atasNama', 'aktif', 'createdAt']) &&
+             data.keys().hasOnly(['namaBank', 'nomorRekening', 'atasNama', 'aktif', 'createdBy', 'createdAt']) &&
+             data.namaBank is string && data.namaBank.size() >= 1 && data.namaBank.size() <= 80 &&
+             data.nomorRekening is string && data.nomorRekening.size() >= 1 && data.nomorRekening.size() <= 60 &&
+             data.atasNama is string && data.atasNama.size() >= 1 && data.atasNama.size() <= 120 &&
+             data.aktif is bool &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidSyahriahPayment(data) {
+      return data.keys().hasAll(['santriId', 'santriNama', 'santriLoginEmail', 'bulanList', 'nominalPerBulan', 'totalNominal', 'tanggalBayar', 'metode', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['santriId', 'santriNama', 'santriLoginEmail', 'bulanList', 'nominalPerBulan', 'totalNominal', 'tanggalBayar', 'metode', 'status', 'catatan', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriNama is string && data.santriNama.size() >= 1 && data.santriNama.size() <= 120 &&
+             data.santriLoginEmail is string && data.santriLoginEmail.size() <= 180 &&
+             data.bulanList is list && data.bulanList.size() >= 1 && data.bulanList.size() <= 24 &&
+             data.bulanList[0] is string &&
+             data.nominalPerBulan is number && data.nominalPerBulan >= 0 &&
+             data.totalNominal is number && data.totalNominal >= 0 &&
+             data.tanggalBayar is string && data.tanggalBayar.size() >= 8 && data.tanggalBayar.size() <= 20 &&
+             data.metode in ['Tunai', 'Transfer'] &&
+             data.status in ['Lunas', 'Dibatalkan'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 300)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidTransferProof(data) {
+      return data.keys().hasAll(['santriId', 'santriNama', 'santriLoginEmail', 'bulanList', 'nominal', 'bankTujuan', 'tanggalTransfer', 'buktiUrl', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['santriId', 'santriNama', 'santriLoginEmail', 'bulanList', 'nominal', 'bankTujuan', 'tanggalTransfer', 'buktiUrl', 'catatan', 'status', 'reviewedBy', 'createdAt', 'updatedAt']) &&
+             data.santriId is string && data.santriId.size() >= 1 && data.santriId.size() <= 128 &&
+             data.santriNama is string && data.santriNama.size() >= 1 && data.santriNama.size() <= 120 &&
+             data.santriLoginEmail is string && data.santriLoginEmail.size() <= 180 &&
+             data.bulanList is list && data.bulanList.size() >= 1 && data.bulanList.size() <= 24 &&
+             data.bulanList[0] is string &&
+             data.nominal is number && data.nominal > 0 &&
+             data.bankTujuan is string && data.bankTujuan.size() >= 1 && data.bankTujuan.size() <= 160 &&
+             data.tanggalTransfer is string && data.tanggalTransfer.size() >= 8 && data.tanggalTransfer.size() <= 20 &&
+             data.buktiUrl is string && data.buktiUrl.size() >= 10 && data.buktiUrl.size() <= 350000 &&
+             data.status in ['Menunggu', 'Disetujui', 'Ditolak'] &&
+             (!('catatan' in data) || (data.catatan is string && data.catatan.size() <= 300)) &&
+             (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128));
+    }
+
+    function isValidKeuanganEntry(data) {
+      return data.keys().hasAll(['tanggal', 'uraian', 'masuk', 'keluar', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['tanggal', 'uraian', 'masuk', 'keluar', 'sumberRef', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20 &&
+             data.uraian is string && data.uraian.size() >= 1 && data.uraian.size() <= 250 &&
+             data.masuk is number && data.masuk >= 0 &&
+             data.keluar is number && data.keluar >= 0 &&
+             (!('sumberRef' in data) || (data.sumberRef is string && data.sumberRef.size() <= 128)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidDokumentasiItem(data) {
+      return data.keys().hasAll(['judul', 'tanggal', 'fotoUrl', 'createdAt']) &&
+             data.keys().hasOnly(['judul', 'deskripsi', 'tanggal', 'fotoUrl', 'createdBy', 'createdAt']) &&
+             data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160 &&
+             data.tanggal is string && data.tanggal.size() >= 8 && data.tanggal.size() <= 20 &&
+             data.fotoUrl is string && data.fotoUrl.size() >= 10 && data.fotoUrl.size() <= 350000 &&
+             (!('deskripsi' in data) || (data.deskripsi is string && data.deskripsi.size() <= 400)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    // Collection Match Rules
+    match /tpqProfile/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if false;
+      allow create: if isAsatidz() && isValidId(profileId) && isValidTpqProfile(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(profileId) && isValidTpqProfile(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAsatidz());
+      allow list: if isAsatidz();
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserAccount(incoming()) && incoming().createdAt == request.time && (
+        isAsatidz() ||
+        (request.auth.uid == userId && incoming().uid == request.auth.uid && incoming().role == 'asatidz' && !incoming().email.matches('.*@tpq\\.com$'))
+      );
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserAccount(incoming()) && (
+        isAsatidz() ||
+        (request.auth.uid == userId && incoming().role == existing().role && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt)
+      );
+      allow delete: if isAsatidz() && isValidId(userId);
+    }
+
+    match /asatidz/{asatidzId} {
+      allow get: if isAsatidz() && isValidId(asatidzId);
+      allow list: if isAsatidz();
+      allow create: if isAsatidz() && isValidId(asatidzId) && isValidAsatidz(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(asatidzId) && isValidAsatidz(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(asatidzId);
+    }
+
+    match /santri/{santriId} {
+      allow get: if isValidId(santriId) && (
+        isAsatidz() ||
+        (isSignedIn() && (existing().authUid == request.auth.uid || isSantriOwnerByEmail(existing().loginEmail)))
+      );
+      allow list: if isAsatidz() || (isSignedIn() && (resource.data.authUid == request.auth.uid || resource.data.loginEmail == request.auth.token.email));
+      allow create: if isAsatidz() && isValidId(santriId) && isValidSantri(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(santriId) && isValidSantri(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(santriId);
+    }
+
+    match /santriStatus/{santriId} {
+      allow get: if isSignedIn() && isValidId(santriId);
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.nama >= '');
+      allow create, update: if isAsatidz() && isValidId(santriId) && isValidSantriStatus(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(santriId);
+    }
+
+    match /absensiSantri/{absensiId} {
+      allow get: if isValidId(absensiId) && (isAsatidz() || isSantriOwnerByEmail(existing().santriLoginEmail));
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.santriLoginEmail == request.auth.token.email);
+      allow create, update: if isAsatidz() && isValidId(absensiId) && isValidAbsensiSantri(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(absensiId);
+    }
+
+    match /absensiAsatidz/{absensiId} {
+      allow get: if isAsatidz() && isValidId(absensiId);
+      allow list: if isAsatidz();
+      allow create, update: if isAsatidz() && isValidId(absensiId) && isValidAbsensiAsatidz(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(absensiId);
+    }
+
+    match /progressLogs/{logId} {
+      allow get: if isValidId(logId) && (isAsatidz() || isSantriOwnerByEmail(existing().santriLoginEmail));
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.santriLoginEmail == request.auth.token.email);
+      allow create: if isAsatidz() && isValidId(logId) && isValidProgressLog(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(logId) && isValidProgressLog(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(logId);
+    }
+
+    match /hafalanItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.judul >= '');
+      allow create: if isAsatidz() && isValidId(itemId) && isValidHafalanItem(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAsatidz() && isValidId(itemId) && isValidHafalanItem(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAsatidz() && isValidId(itemId);
+    }
+
+    match /santriHafalan/{docId} {
+      allow get: if isValidId(docId) && (isAsatidz() || isSantriOwnerByEmail(existing().santriLoginEmail));
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.santriLoginEmail == request.auth.token.email);
+      allow create, update: if isAsatidz() && isValidId(docId) && isValidSantriHafalan(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(docId);
+    }
+
+    match /bankAccounts/{bankId} {
+      allow get: if isSignedIn() && isValidId(bankId);
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.aktif == true);
+      allow create: if isAsatidz() && isValidId(bankId) && isValidBankAccount(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAsatidz() && isValidId(bankId) && isValidBankAccount(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAsatidz() && isValidId(bankId);
+    }
+
+    match /syahriahPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isAsatidz() || isSantriOwnerByEmail(existing().santriLoginEmail));
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.santriLoginEmail == request.auth.token.email);
+      allow create: if isAsatidz() && isValidId(paymentId) && isValidSyahriahPayment(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(paymentId) && isValidSyahriahPayment(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(paymentId);
+    }
+
+    match /transferProofs/{proofId} {
+      allow get: if isValidId(proofId) && (isAsatidz() || isSantriOwnerByEmail(existing().santriLoginEmail));
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.santriLoginEmail == request.auth.token.email);
+      allow create: if isSignedIn() && isValidId(proofId) && isValidTransferProof(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+        isAsatidz() ||
+        (incoming().santriLoginEmail == request.auth.token.email && incoming().status == 'Menunggu')
+      );
+      allow update: if isAsatidz() && isValidId(proofId) && isValidTransferProof(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(proofId);
+    }
+
+    match /keuangan/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId);
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.tanggal >= '0000-01-01');
+      allow create: if isAsatidz() && isValidId(entryId) && isValidKeuanganEntry(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAsatidz() && isValidId(entryId) && isValidKeuanganEntry(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAsatidz() && isValidId(entryId);
+    }
+
+    match /dokumentasi/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isAsatidz() || (isSignedIn() && resource.data.tanggal >= '0000-01-01');
+      allow create: if isAsatidz() && isValidId(docId) && isValidDokumentasiItem(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAsatidz() && isValidId(docId) && isValidDokumentasiItem(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAsatidz() && isValidId(docId);
+    }
+  }
+}

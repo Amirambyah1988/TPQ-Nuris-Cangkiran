@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "TpqProfile": {
+      "title": "TpqProfile",
+      "description": "Profil lembaga Taman Pendidikan Al-Qur'an",
+      "type": "object",
+      "properties": {
+        "namaTpq": { "type": "string", "maxLength": 150 },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "tahunBerdiri": { "type": "string", "maxLength": 20 },
+        "badanHukum": { "type": "string", "maxLength": 200 },
+        "logoUrl": { "type": "string", "maxLength": 350000 },
+        "nominalSyahriahDefault": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["namaTpq", "alamat", "tahunBerdiri", "badanHukum"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun pengguna aplikasi beserta perannya",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 180 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["asatidz", "santri"] },
+        "santriId": { "type": "string", "maxLength": 128 },
+        "nik": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role"]
+    },
+    "Asatidz": {
+      "title": "Asatidz",
+      "description": "Data pengajar / asatidz TPQ",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "maxLength": 120 },
+        "nik": { "type": "string", "maxLength": 40 },
+        "tempatLahir": { "type": "string", "maxLength": 100 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "pendidikan": { "type": "string", "maxLength": 100 },
+        "mengajar": { "type": "string", "enum": ["Iqra", "Al-Qur'an"] },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "tanggalMulaiTugas": { "type": "string", "maxLength": 20 },
+        "fotoUrl": { "type": "string", "maxLength": 350000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama", "nik", "mengajar"]
+    },
+    "Santri": {
+      "title": "Santri",
+      "description": "Data santri TPQ",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "maxLength": 120 },
+        "nik": { "type": "string", "maxLength": 40 },
+        "tempatLahir": { "type": "string", "maxLength": 100 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "terdaftarTanggal": { "type": "string", "maxLength": 20 },
+        "fotoUrl": { "type": "string", "maxLength": 350000 },
+        "loginEmail": { "type": "string", "maxLength": 180 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama", "nik", "loginEmail"]
+    },
+    "SantriStatus": {
+      "title": "SantriStatus",
+      "description": "Ringkasan status pembayaran syahriah santri tanpa data PII",
+      "type": "object",
+      "properties": {
+        "santriId": { "type": "string", "maxLength": 128 },
+        "nama": { "type": "string", "maxLength": 120 },
+        "paidMonths": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["santriId", "nama", "paidMonths"]
+    },
+    "AbsensiSantri": {
+      "title": "AbsensiSantri",
+      "description": "Catatan kehadiran harian santri",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "santriId": { "type": "string", "maxLength": 128 },
+        "santriNama": { "type": "string", "maxLength": 120 },
+        "santriLoginEmail": { "type": "string", "maxLength": 180 },
+        "status": { "type": "string", "enum": ["Hadir", "Izin", "Sakit", "Alpha"] },
+        "catatan": { "type": "string", "maxLength": 250 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "santriId", "santriNama", "status"]
+    },
+    "AbsensiAsatidz": {
+      "title": "AbsensiAsatidz",
+      "description": "Catatan kehadiran harian asatidz",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "asatidzId": { "type": "string", "maxLength": 128 },
+        "asatidzNama": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Hadir", "Izin", "Sakit", "Alpha"] },
+        "catatan": { "type": "string", "maxLength": 250 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "asatidzId", "asatidzNama", "status"]
+    },
+    "ProgressLog": {
+      "title": "ProgressLog",
+      "description": "Catatan progres bacaan harian Iqra / Al-Qur'an santri",
+      "type": "object",
+      "properties": {
+        "santriId": { "type": "string", "maxLength": 128 },
+        "santriNama": { "type": "string", "maxLength": 120 },
+        "santriLoginEmail": { "type": "string", "maxLength": 180 },
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "jenis": { "type": "string", "enum": ["Iqra", "Al-Qur'an"] },
+        "jilidAtauSurat": { "type": "string", "maxLength": 120 },
+        "halaman": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Lancar", "Belum Lancar", "Mengulang"] },
+        "catatan": { "type": "string", "maxLength": 400 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["santriId", "santriNama", "tanggal", "jenis", "jilidAtauSurat", "halaman", "status"]
+    },
+    "HafalanItem": {
+      "title": "HafalanItem",
+      "description": "Daftar item hafalan doa, hadist, bacaan shalat, atau hafalan lain",
+      "type": "object",
+      "properties": {
+        "kategori": { "type": "string", "enum": ["Doa", "Hadist", "Bacaan Shalat", "Lainnya"] },
+        "judul": { "type": "string", "maxLength": 160 },
+        "deskripsi": { "type": "string", "maxLength": 350 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kategori", "judul"]
+    },
+    "SantriHafalan": {
+      "title": "SantriHafalan",
+      "description": "Status capaian hafalan surat atau item hafalan per santri",
+      "type": "object",
+      "properties": {
+        "santriId": { "type": "string", "maxLength": 128 },
+        "santriNama": { "type": "string", "maxLength": 120 },
+        "santriLoginEmail": { "type": "string", "maxLength": 180 },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "kategori": { "type": "string", "enum": ["Surat", "Doa", "Hadist", "Bacaan Shalat", "Lainnya"] },
+        "judul": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Lancar", "Belum"] },
+        "catatan": { "type": "string", "maxLength": 300 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["santriId", "itemId", "kategori", "judul", "status"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Rekening bank penerima syahriah TPQ",
+      "type": "object",
+      "properties": {
+        "namaBank": { "type": "string", "maxLength": 80 },
+        "nomorRekening": { "type": "string", "maxLength": 60 },
+        "atasNama": { "type": "string", "maxLength": 120 },
+        "aktif": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["namaBank", "nomorRekening", "atasNama"]
+    },
+    "SyahriahPayment": {
+      "title": "SyahriahPayment",
+      "description": "Transaksi pembayaran syahriah bulanan santri",
+      "type": "object",
+      "properties": {
+        "santriId": { "type": "string", "maxLength": 128 },
+        "santriNama": { "type": "string", "maxLength": 120 },
+        "santriLoginEmail": { "type": "string", "maxLength": 180 },
+        "bulanList": { "type": "array" },
+        "nominalPerBulan": { "type": "number" },
+        "totalNominal": { "type": "number" },
+        "tanggalBayar": { "type": "string", "maxLength": 20 },
+        "metode": { "type": "string", "enum": ["Tunai", "Transfer"] },
+        "status": { "type": "string", "enum": ["Lunas", "Dibatalkan"] },
+        "catatan": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["santriId", "santriNama", "bulanList", "nominalPerBulan", "totalNominal", "tanggalBayar", "status"]
+    },
+    "TransferProof": {
+      "title": "TransferProof",
+      "description": "Bukti transfer syahriah yang diunggah wali santri",
+      "type": "object",
+      "properties": {
+        "santriId": { "type": "string", "maxLength": 128 },
+        "santriNama": { "type": "string", "maxLength": 120 },
+        "santriLoginEmail": { "type": "string", "maxLength": 180 },
+        "bulanList": { "type": "array" },
+        "nominal": { "type": "number" },
+        "bankTujuan": { "type": "string", "maxLength": 160 },
+        "tanggalTransfer": { "type": "string", "maxLength": 20 },
+        "buktiUrl": { "type": "string", "maxLength": 350000 },
+        "catatan": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Menunggu", "Disetujui", "Ditolak"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["santriId", "santriNama", "santriLoginEmail", "bulanList", "nominal", "bankTujuan", "tanggalTransfer", "buktiUrl", "status"]
+    },
+    "KeuanganEntry": {
+      "title": "KeuanganEntry",
+      "description": "Laporan buku kas pemasukan dan pengeluaran TPQ",
+      "type": "object",
+      "properties": {
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "uraian": { "type": "string", "maxLength": 250 },
+        "masuk": { "type": "number" },
+        "keluar": { "type": "number" },
+        "sumberRef": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tanggal", "uraian", "masuk", "keluar"]
+    },
+    "DokumentasiItem": {
+      "title": "DokumentasiItem",
+      "description": "Galeri dokumentasi foto kegiatan TPQ",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "maxLength": 160 },
+        "deskripsi": { "type": "string", "maxLength": 400 },
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "fotoUrl": { "type": "string", "maxLength": 350000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["judul", "tanggal", "fotoUrl"]
+    }
+  },
+  "firestore": {
+    "/tpqProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/TpqProfile" },
+      "description": "Profil lembaga TPQ"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Data akun dan peran pengguna"
+    },
+    "/asatidz/{asatidzId}": {
+      "schema": { "$ref": "#/entities/Asatidz" },
+      "description": "Master data asatidz"
+    },
+    "/santri/{santriId}": {
+      "schema": { "$ref": "#/entities/Santri" },
+      "description": "Master data santri"
+    },
+    "/santriStatus/{santriId}": {
+      "schema": { "$ref": "#/entities/SantriStatus" },
+      "description": "Status bayar syahriah santri"
+    },
+    "/absensiSantri/{absensiId}": {
+      "schema": { "$ref": "#/entities/AbsensiSantri" },
+      "description": "Absensi harian santri"
+    },
+    "/absensiAsatidz/{absensiId}": {
+      "schema": { "$ref": "#/entities/AbsensiAsatidz" },
+      "description": "Absensi harian asatidz"
+    },
+    "/progressLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ProgressLog" },
+      "description": "Log progres harian mengaji santri"
+    },
+    "/hafalanItems/{itemId}": {
+      "schema": { "$ref": "#/entities/HafalanItem" },
+      "description": "Daftar target hafalan doa, hadist, shalat"
+    },
+    "/santriHafalan/{docId}": {
+      "schema": { "$ref": "#/entities/SantriHafalan" },
+      "description": "Rekap capaian hafalan santri"
+    },
+    "/bankAccounts/{bankId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Daftar rekening transfer syahriah"
+    },
+    "/syahriahPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SyahriahPayment" },
+      "description": "Riwayat pembayaran syahriah bulanan"
+    },
+    "/transferProofs/{proofId}": {
+      "schema": { "$ref": "#/entities/TransferProof" },
+      "description": "Bukti transfer wali santri"
+    },
+    "/keuangan/{entryId}": {
+      "schema": { "$ref": "#/entities/KeuanganEntry" },
+      "description": "Buku kas laporan keuangan TPQ"
+    },
+    "/dokumentasi/{docId}": {
+      "schema": { "$ref": "#/entities/DokumentasiItem" },
+      "description": "Dokumentasi foto kegiatan TPQ"
+    }
+  }
+}

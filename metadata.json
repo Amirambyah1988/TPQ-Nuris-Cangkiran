@@ -1,0 +1,6 @@
+{
+  "name": "TPQ Digital — Sistem Manajemen & Portal Santri",
+  "description": "Aplikasi manajemen Taman Pendidikan Al-Qur'an modern dan mobile-friendly untuk Asatidz, Santri, dan Wali Santri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
